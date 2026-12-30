@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Will you go out with me?</title>
+<meta name="claude:search" content="A step-by-step date invitation asking Will you go out with me? The person picks a day, time, place, treat and after-plan, then gets a date pass with a countdown and calendar link. Dark plum with pink buttons.">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1d0b1c;--card:#2c1630;--ink:#ffe3ee;--dim:#bd9bb0;--pink:#ff5c9a;--line:#ffffff22}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 20% 10%,#5a1d45,var(--bg) 65%);color:var(--ink);font:400 .95rem Poppins,system-ui,sans-serif;text-align:center}
+main{width:min(100%,420px);padding:22px 18px;border-radius:24px;background:var(--card);border:1px solid var(--line)}
+h1{font:600 2.1rem/1.25 'Dancing Script',cursive;margin:10px 0 16px}
+.art{font-size:4.5rem}
+small{display:block;color:var(--dim);font-size:.72rem}
+button,a.btn{font:600 .9rem Poppins,system-ui,sans-serif;color:var(--ink);background:#ffffff0d;border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;text-decoration:none}
+button.pink,a.btn{background:var(--pink);color:#2a0716;border:0;border-radius:99px;padding:12px 24px;display:inline-block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+#no{transition:transform .2s}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;text-align:left;background:#ffe9f1;color:#3a1028;padding:16px;border-radius:16px}
+dt{color:#a0486b}dd{font-weight:600}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const app = document.getElementById('app');
+const days = [...Array(5)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; });
+const fmt = d => d.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'short'});
+const steps = [
+  ['day', '📅', 'Ehen! When you dey free?', days.map((d, i) => [i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-GB', {weekday:'short'}), fmt(d), i])],
+  ['time', '⏰', 'What time?', [['Morning','10:00',10],['Afternoon','15:00',15],['Evening','19:00',19],['Late night','21:00',21]]],
+  ['where', '🗺️', 'And where are we going?', [['🍢 Suya spot','extra pepper, extra gist'],['🍛 Buka date','amala or pounded yam'],['🍿 Cinema','you pick, I no go argue'],['🚶 Evening stroll','until NEPA brings light']]],
+  ['bring', '🎁', 'And what should I bring?', [['💐 Flowers','soft life'],['🍩 Puff-puff','still hot'],['🎵 Afrobeats playlist','made for you'],['💗 Just me','I’m the package']]],
+  ['then', '✨', 'And then?', [['🍨 Ice cream','sweet like you'],['🥤 Chilled zobo','and more gist'],['📸 Pictures','for the gram'],['🛺 Keke ride','I go escort you']]]
+];
+const pick = {};
+let dodges = 0;
+function ask() {
+  app.innerHTML = `<div class="art">🥰</div><h1>Abeg, you go follow me go out?</h1><small>Only one correct answer dey.</small><div class="row"><button class="pink" id="yes">Yes na!</button><button id="no">No</button></div>`;
+  const no = document.getElementById('no');
+  const dodge = e => {
+    e.preventDefault();
+    if (++dodges > 5) { no.hidden = true; return; }
+    no.textContent = ['Ehn?','You sure?','Think am well','Abeg now','Last chance o'][dodges - 1];
+    no.style.transform = `translate(${Math.random()*60-30}px,${30+Math.random()*50}px) scale(${1-dodges*.08})`;
+  };
+  no.onpointerdown = dodge;
+  no.onclick = e => { if (e.detail === 0) dodge(e); };
+  document.getElementById('yes').onclick = () => step(0);
+}
+function step(i) {
+  if (i === steps.length) return pass();
+  let [key, art, title, opts] = steps[i];
+  if (key === 'time') opts = opts.filter(o => new Date(pick.day[2]).setHours(o[2], 0, 0, 0) > Date.now());
+  app.innerHTML = `<button id="back">← back</button><div class="art">${art}</div><h1>${title}</h1><div class="grid">${opts.map((o, j) => `<button data-j="${j}">${o[0]}<small>${o[1]}</small></button>`).join('')}</div>`;
+  document.getElementById('back').onclick = () => i ? step(i - 1) : ask();
+  app.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { pick[key] = opts[b.dataset.j]; step(i + 1); });
+  if (key === 'day') calendar(0);
+}
+function calendar(offset) {
+  const box = app.querySelector('.grid'), now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  const min = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (now.getHours() >= 21 ? 1 : 0));
+  const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  let cells = ['S','M','T','W','T','F','S'].map(d => `<small>${d}</small>`).join('') + '<span></span>'.repeat(first.getDay());
+  for (let n = 1; n <= count; n++) {
+    const d = new Date(first.getFullYear(), first.getMonth(), n);
+    cells += `<button data-n="${n}" style="padding:10px 0${d < min ? ';opacity:.25' : ''}"${d < min ? ' disabled' : ''}>${n}</button>`;
+  }
+  box.style.display = 'block';
+  box.innerHTML = `<div class="row" style="margin:0 0 10px;align-items:center"><button id="prev" aria-label="Previous month"${offset ? '' : ' disabled style="opacity:.25"'}>‹</button><b style="min-width:11em">${first.toLocaleDateString('en-GB', {month:'long', year:'numeric'})}</b><button id="next" aria-label="Next month">›</button></div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">${cells}</div>`;
+  box.querySelector('#prev').onclick = () => calendar(offset - 1);
+  box.querySelector('#next').onclick = () => calendar(offset + 1);
+  box.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+    const d = new Date(first.getFullYear(), first.getMonth(), +b.dataset.n);
+    pick.day = [fmt(d), '', d.getTime()];
+    step(1);
+  });
+}
+function pass() {
+  const when = new Date(pick.day[2]);
+  when.setHours(pick.time[2], 0, 0, 0);
+  const z = d => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const text = `It’s a date! ${fmt(when)}, ${pick.time[1]}. ${pick.where[0]}, ${pick.bring[0]}, then ${pick.then[0]}.`;
+  const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=Our%20date%20💗&dates=' + z(when) + '/' + z(new Date(+when + 72e5)) + '&details=' + encodeURIComponent(text);
+  app.innerHTML = `<h1>E don set! It’s a date</h1><dl><dt>When</dt><dd>${fmt(when)}</dd><dt>Time</dt><dd>${pick.time[1]}</dd><dt>Where</dt><dd>${pick.where[0]}</dd><dt>Bring</dt><dd>${pick.bring[0]}</dd><dt>Then</dt><dd>${pick.then[0]}</dd></dl><p class="row" id="left"></p><div class="row"><a class="btn" target="_blank" rel="noopener" href="${url}">Add to calendar</a><button id="copy">Copy details</button></div>`;
+  const tick = () => {
+    const el = document.getElementById('left');
+    if (!el) return clearInterval(timer);
+    const s = Math.max(0, Math.floor((when - new Date()) / 1000));
+    el.textContent = `Starts in ${Math.floor(s/86400)}d ${Math.floor(s/3600)%24}h ${Math.floor(s/60)%60}m ${s%60}s`;
+  };
+  const timer = setInterval(tick, 1000);
+  tick();
+  document.getElementById('copy').onclick = async e => {
+    const b = e.target;
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; }
+    catch { b.textContent = 'Screenshot the pass instead'; }
+  };
+}
+ask();
+</script>
+</body>
+</html>
